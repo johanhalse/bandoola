@@ -1,0 +1,86 @@
+plugins: rubocop-rails
+AllCops:
+  TargetRubyVersion: 4.0.2
+  NewCops: enable
+  Exclude:
+    - "bin/**/*"
+    - "public/**/*"
+    - "log/**/*"
+    - "tmp/**/*"
+    - "vendor/**/*"
+    - "db/schema.rb"
+    - "db/queue_schema.rb"
+    - "db/migrate/**/*"
+
+Layout/LineLength:
+  Max: 120
+
+Lint/DuplicateBranch:
+  Enabled: false
+
+Lint/MissingSuper:
+  Enabled: false
+
+Metrics/AbcSize:
+  Enabled: false
+
+Metrics/ClassLength:
+  Enabled: false
+
+Metrics/MethodLength:
+  Enabled: false
+
+Metrics/BlockLength:
+  Enabled: false
+
+Style/Documentation:
+  Enabled: false
+
+Style/StringLiterals:
+  Enabled: true
+  EnforcedStyle: double_quotes
+
+Style/StringLiteralsInInterpolation:
+  Enabled: true
+  EnforcedStyle: double_quotes
+
+Style/FrozenStringLiteralComment:
+  Enabled: true
+  EnforcedStyle: never
+
+Style/FetchEnvVar:
+  Enabled: false
+
+Style/OneClassPerFile:
+  Enabled: false
+
+Rails/SkipsModelValidations:
+  Enabled: false
+
+# This is a plain gem on minitest, not Rails: these cops push ActiveSupport /
+# minitest-rails methods (blank?, present?, assert_not_*) that don't exist here.
+Rails/RefuteMethods:
+  Enabled: false
+
+Rails/Blank:
+  Enabled: false
+
+Rails/Present:
+  Enabled: false
+
+# Wants Array#exclude?, which is ActiveSupport, not plain Ruby.
+Rails/NegateInclude:
+  Enabled: false
+
+# Remove these one by one
+Rails/Date:
+  Enabled: false
+
+Rails/OutputSafety:
+  Enabled: false
+
+Rails/LexicallyScopedActionFilter:
+  Enabled: false
+
+Rails/StrongParametersExpect:
+  Enabled: false

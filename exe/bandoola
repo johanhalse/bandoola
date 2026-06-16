@@ -1,0 +1,5 @@
+#!/usr/bin/env ruby
+
+require "bandoola"
+
+exit Bandoola::CLI.run(ARGV)
