@@ -31,7 +31,7 @@ module Bandoola
     def test_border_width_and_border_color_do_not_collide
       style = Style.parse("border-2 border-rose-500")
 
-      assert_equal 2, style.border
+      assert_equal({ top: 2, right: 2, bottom: 2, left: 2 }, style.border)
       refute_nil style.border_color
     end
 

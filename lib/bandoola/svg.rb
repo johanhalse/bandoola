@@ -17,6 +17,20 @@ module Bandoola
     PATH_TAG = /<path\b([^>]*)>/m
     ATTRIBUTE = ->(name) { /#{name}="([^"]*)"/ }
 
+    # <mask> (and <clipPath>) define stencils, not visible artwork; the paths
+    # inside them must not be painted, so we strip these blocks before scanning.
+    STENCIL = %r{<(mask|clipPath)\b[^>]*>.*?</\1>}m
+
+    # A <mask id="..."> definition and its body, captured to build a clip.
+    MASK = %r{<mask\b[^>]*\bid="([^"]*)"[^>]*>(.*?)</mask>}m
+    # A <rect> inside a mask, turned into a rectangular clip subpath.
+    RECT_TAG = %r{<rect\b([^>]*?)/?>}m
+    # Open <g>, close </g>, or <path> — walked in document order so a path
+    # inherits the mask of any enclosing group.
+    ELEMENT = %r{<g\b([^>]*)>|</g>|<path\b([^>]*)>}m
+    # The id inside a mask="url(#id)" reference.
+    MASK_REF = /#([\w-]+)/
+
     # A path command letter or a number (incl. decimals and exponents).
     TOKEN = /[MmLlHhVvCcSsZz]|-?\d*\.?\d+(?:[eE][-+]?\d+)?/
 
@@ -62,16 +76,26 @@ module Bandoola
 
       out = +"q\n"
       out << "#{fmt(scale_x)} 0 0 #{fmt(-scale_y)} #{fmt(left)} #{fmt(top)} cm\n"
-      @paths.each do |path|
-        red, green, blue = path[:color]
-        out << "#{fmt(red)} #{fmt(green)} #{fmt(blue)} rg\n"
-        out << path[:ops]
-        out << (path[:even_odd] ? "f*\n" : "f\n")
-      end
+      @paths.each { |path| paint_path(out, path) }
       out << "Q\n"
     end
 
     private
+
+    # Paint one parsed path. If it carries mask geometry, the fill is wrapped
+    # in its own save-state and clipped to that geometry first. Masks use the
+    # even-odd rule (W*) so the white-rect-with-knockouts idiom resolves to the
+    # expected holes.
+    def paint_path(out, path)
+      clip = path[:clip]
+      clipped = clip && !clip.empty?
+      out << "q\n" << clip << "W* n\n" if clipped
+      red, green, blue = path[:color]
+      out << "#{fmt(red)} #{fmt(green)} #{fmt(blue)} rg\n"
+      out << path[:ops]
+      out << (path[:even_odd] ? "f*\n" : "f\n")
+      out << "Q\n" if clipped
+    end
 
     def parse_viewbox
       if (match = @source.match(VIEWBOX))
@@ -90,19 +114,79 @@ module Bandoola
     end
 
     def parse_paths
-      @source.scan(PATH_TAG).filter_map do |(attributes)|
-        fill = attribute(attributes, "fill")
-        next if fill.nil? || fill == "none"
+      masks = parse_masks
+      groups = [] # stack of enclosing-group mask ids (nil when a group is unmasked)
 
-        data = attribute(attributes, "d")
-        next if data.nil?
+      @source.gsub(STENCIL, "").scan(ELEMENT).filter_map do |group_attrs, path_attrs|
+        if group_attrs
+          groups.push(mask_ref(group_attrs))
+          next
+        elsif path_attrs.nil? # a </g>
+          groups.pop
+          next
+        end
 
-        {
-          ops: Pen.new(data.scan(TOKEN)).draw,
-          color: rgb(fill),
-          even_odd: attribute(attributes, "fill-rule") == "evenodd"
-        }
+        build_path(path_attrs, masks, groups.compact.last)
       end
+    end
+
+    def build_path(attributes, masks, group_mask)
+      fill = attribute(attributes, "fill")
+      return if fill.nil? || fill == "none"
+
+      data = attribute(attributes, "d")
+      return if data.nil?
+
+      mask = mask_ref(attributes) || group_mask
+      {
+        ops: Pen.new(data.scan(TOKEN)).draw,
+        color: rgb(fill),
+        even_odd: attribute(attributes, "fill-rule") == "evenodd",
+        clip: mask && masks[mask]
+      }
+    end
+
+    # id => clip operators, for every <mask> in the document. A mask's <path>
+    # and <rect> children become the clip geometry; other shapes are ignored.
+    def parse_masks
+      @source.scan(MASK).to_h do |id, body|
+        [id, mask_clip(body)]
+      end
+    end
+
+    def mask_clip(body)
+      ops = +""
+      body.scan(PATH_TAG).each do |(attributes)|
+        data = attribute(attributes, "d")
+        ops << Pen.new(data.scan(TOKEN)).draw if data
+      end
+      body.scan(RECT_TAG).each { |(attributes)| ops << rect_path(attributes) }
+      ops
+    end
+
+    # A <rect> as an explicit closed subpath (rx/ry rounding is ignored).
+    def rect_path(attributes)
+      x = number_attribute(attributes, "x")
+      y = number_attribute(attributes, "y")
+      width = number_attribute(attributes, "width")
+      height = number_attribute(attributes, "height")
+
+      "#{fmt(x)} #{fmt(y)} m\n" \
+        "#{fmt(x + width)} #{fmt(y)} l\n" \
+        "#{fmt(x + width)} #{fmt(y + height)} l\n" \
+        "#{fmt(x)} #{fmt(y + height)} l\n" \
+        "h\n"
+    end
+
+    def number_attribute(attributes, name)
+      value = attribute(attributes, name)
+      value ? value.to_f : 0.0
+    end
+
+    # The id referenced by a mask="url(#id)" attribute, or nil if absent.
+    def mask_ref(attributes)
+      ref = attribute(attributes, "mask")
+      ref && ref[MASK_REF, 1]
     end
 
     def attribute(attributes, name)
@@ -111,8 +195,10 @@ module Bandoola
     end
 
     # "#193E4F" => [0.098, 0.243, 0.310], each channel scaled to 0..1.
+    # Shorthand 3-digit hex ("#fff") expands to its 6-digit form first.
     def rgb(hex)
       digits = hex.delete("#")
+      digits = digits.chars.map { |digit| digit * 2 }.join if digits.length == 3
       [0, 2, 4].map { |offset| digits[offset, 2].to_i(16) / 255.0 }
     end
 

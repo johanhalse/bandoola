@@ -64,10 +64,31 @@ module Bandoola
 
     def test_border_widths_up_to_sixteen
       assert_nil Style.parse("").border
-      assert_equal 1, Style.parse("border-1").border
-      assert_equal 2, Style.parse("border-2").border
-      assert_equal 16, Style.parse("border-16").border
+      assert_equal({ top: 1, right: 1, bottom: 1, left: 1 }, Style.parse("border-1").border)
+      assert_equal({ top: 2, right: 2, bottom: 2, left: 2 }, Style.parse("border-2").border)
+      assert_equal({ top: 16, right: 16, bottom: 16, left: 16 }, Style.parse("border-16").border)
       assert_nil Style.parse("border-17").border # out of range, ignored
+    end
+
+    def test_bare_border_means_one_point_on_every_side
+      assert_equal({ top: 1, right: 1, bottom: 1, left: 1 }, Style.parse("border").border)
+    end
+
+    def test_per_side_border_classes
+      assert_equal({ top: 0, right: 0, bottom: 1, left: 0 }, Style.parse("border-b").border)
+      assert_equal({ top: 4, right: 0, bottom: 0, left: 0 }, Style.parse("border-t-4").border)
+      assert_equal({ top: 0, right: 1, bottom: 0, left: 1 }, Style.parse("border-x").border)
+      assert_equal({ top: 2, right: 0, bottom: 2, left: 0 }, Style.parse("border-y-2").border)
+    end
+
+    def test_per_side_classes_combine
+      assert_equal({ top: 1, right: 0, bottom: 2, left: 0 }, Style.parse("border-t border-b-2").border)
+    end
+
+    def test_per_side_border_does_not_swallow_border_color
+      style = Style.parse("border-b border-red-500")
+      assert_equal 1, style.border[:bottom]
+      refute_nil style.border_color
     end
 
     def test_height_fractions

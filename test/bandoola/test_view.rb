@@ -115,6 +115,21 @@ module Bandoola
       assert_includes view.contents, "re\nS\n"
     end
 
+    class BottomBorderView < Bandoola::View
+      def view_template
+        div(class: "border-b-2") { text { "underlined box" } }
+      end
+    end
+
+    def test_per_side_border_strokes_only_that_edge
+      view = BottomBorderView.new
+      view.render
+
+      assert_includes view.contents, "2 w\n"   # border-b-2 width
+      assert_includes view.contents, " l\nS\n" # a single stroked line segment
+      refute_includes view.contents, "re\nS\n" # not a whole-box rectangle stroke
+    end
+
     class RoundedView < Bandoola::View
       def view_template
         div(class: "bg-cyan-300 rounded-lg p-4") { text { "rounded fill" } }

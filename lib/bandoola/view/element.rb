@@ -204,9 +204,43 @@ module Bandoola
         fill(buffer, style.background, "rg", "f")
       end
 
+      # A uniform border (every side the same width — the bare `border` and
+      # border-N classes) strokes the whole box outline, so it still follows a
+      # rounded-* radius. A mixed/partial border (border-b, border-x-2, …)
+      # strokes only the requested edges as straight line segments; those
+      # ignore any corner radius.
       def paint_border(buffer)
-        line_width = "#{style.border} w\n"
-        fill(buffer, style.border_color || [0.0, 0.0, 0.0], "RG", "S", line_width)
+        sides = style.border
+        if uniform_border?(sides)
+          line_width = "#{sides[:top]} w\n"
+          fill(buffer, border_color, "RG", "S", line_width)
+        else
+          paint_border_sides(buffer, sides)
+        end
+      end
+
+      def uniform_border?(sides)
+        widths = sides.values
+        widths.all?(&:positive?) && widths.uniq.size == 1
+      end
+
+      def paint_border_sides(buffer, sides)
+        bottom = top - h
+        right = x + w
+        stroke_edge(buffer, sides[:top], [x, top], [right, top]) if sides[:top].positive?
+        stroke_edge(buffer, sides[:bottom], [x, bottom], [right, bottom]) if sides[:bottom].positive?
+        stroke_edge(buffer, sides[:left], [x, top], [x, bottom]) if sides[:left].positive?
+        stroke_edge(buffer, sides[:right], [right, top], [right, bottom]) if sides[:right].positive?
+      end
+
+      def stroke_edge(buffer, width, from, to)
+        red, green, blue = border_color
+        buffer << "q\n#{width} w\n#{channel(red)} #{channel(green)} #{channel(blue)} RG\n" \
+                  "#{coord(from[0])} #{coord(from[1])} m\n#{coord(to[0])} #{coord(to[1])} l\nS\nQ\n"
+      end
+
+      def border_color
+        style.border_color || [0.0, 0.0, 0.0]
       end
 
       # Draw this box's shape with the given color. +set+ is the color
