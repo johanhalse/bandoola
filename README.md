@@ -60,14 +60,18 @@ for the full scales. What Bandoola understands today:
 | Font weight | `font-thin`, `font-extralight`, `font-light`, `font-normal`, `font-medium`, `font-semibold`, `font-bold`, `font-extrabold`, `font-black` |
 | Text size | `text-xs` … `text-9xl` |
 | Text decoration | `underline`, `no-underline` |
+| Line height | `leading-none`, `-tight`, `-snug`, `-normal`, `-relaxed`, `-loose`; `leading-3` … `leading-10` |
 
 Sizes and spacing are points (1px ≈ 1pt). Notes:
 
 - `div` has no fill or border by default — add `bg-*`, `border-*`, or `rounded-*`.
 - Colors work on the full Tailwind palette plus `black`/`white`; a color with
   no shade (`bg-cyan`) uses 500.
-- A `div`'s `font-*` family and weight are inherited by the text inside it; text
-  size is set per `text` element.
+- A `div`'s `font-*` family and weight and its `leading-*` are inherited by the
+  text inside it; text size is set per `text` element.
+- `leading-tight` etc. are multiples of each element's own text size, while
+  `leading-6` is a fixed height (24pt). As in CSS, the extra space is split evenly
+  above and below the text.
 - The standard fonts only have regular and bold faces: weights below normal
   render as normal, and in-between or heavier weights use the nearest face plus a
   synthetic (faux-bold) stroke. Register a file per weight (`thin:`, `black:`, …)

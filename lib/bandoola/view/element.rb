@@ -285,6 +285,7 @@ module Bandoola
       # Wrap the text to the available width (using +typeset+'s measurer and the
       # effective font), storing the lines for paint, and return their height.
       def content_height(_left, _top, avail, _avail_height, typeset)
+        @line_height = line_height_for(typeset.leading)
         @lines = wrap(avail, typeset)
         @lines.length * line_height
       end
@@ -301,7 +302,7 @@ module Bandoola
 
         buffer << "q\n#{setup}" if setup
         wrapped.each_with_index do |line, index|
-          baseline = content_top - font_size - (index * line_height)
+          baseline = content_top - half_leading - font_size - (index * line_height)
           indent = align_indent(line, content_width, face)
           buffer << show(name, face, line, left + indent, baseline)
           buffer << underline(left + indent, baseline, face.width_of(line, font_size))
@@ -382,10 +383,29 @@ module Bandoola
         style.text_size || FONT_SIZE
       end
 
-      # Line height scaled from the default proportion (LINE_HEIGHT for the
-      # default FONT_SIZE).
+      # The line height decided during layout (from a leading-* class, this
+      # element's or inherited), else the default.
       def line_height
-        (font_size * LINE_HEIGHT / FONT_SIZE.to_f).round
+        @line_height || line_height_for(nil)
+      end
+
+      # The line height under this element's leading, or +inherited+ when it
+      # has none. A ratio applies to this element's own font size (like a
+      # unitless CSS line-height); with no leading at all it's the default
+      # proportion (LINE_HEIGHT for the default FONT_SIZE).
+      def line_height_for(inherited)
+        kind, value = style.leading || inherited
+        case kind
+        when :ratio then font_size * value
+        when :fixed then value
+        else (font_size * LINE_HEIGHT / FONT_SIZE.to_f).round
+        end
+      end
+
+      # As in CSS, the space a line height adds beyond the font size is split
+      # evenly above and below the glyphs; this is the share above.
+      def half_leading
+        (line_height - font_size) / 2.0
       end
 
       # The graphics-state setup for a text run: a fill color (text-<color>)

@@ -9,7 +9,8 @@ module Bandoola
       def family_for(font) = style.font || font
       def weight_for(weight) = style.font_weight || weight
       def size = font_size
-      def leading = line_height
+      # This span's line height under the inherited +typeset+ leading.
+      def leading(typeset) = line_height_for(typeset.leading)
 
       # Width of +string+ in this span's face; 0 without a measurer.
       def width_of(string, typeset)
@@ -97,7 +98,8 @@ module Bandoola
 
     # Breaks a run of spans into lines no wider than +avail+.
     class LineBreaker
-      # +pieces+ are [span, text, x offset]; +ascent+ is the largest font size.
+      # +pieces+ are [span, text, x offset]; +ascent+ is the distance from the
+      # line's top to its shared baseline.
       Line = Struct.new(:pieces, :width, :height, :ascent)
 
       TOKEN = /\n|[^\S\n]+|\S+/
@@ -166,13 +168,17 @@ module Bandoola
 
       def new_line = Line.new([], 0.0, 0.0, 0.0)
 
-      # Close the current line, sized to its tallest span (or +fallback+ when
-      # it's empty), and start a fresh one.
+      # Close the current line and start a fresh one. Each span (or +fallback+
+      # when the line is empty) needs its font size plus half its extra leading
+      # above the baseline and the other half below; the line is tall enough
+      # for the most demanding span on each side, as in CSS.
       def finish(fallback)
         spans = @line.pieces.map(&:first)
         spans = [fallback] if spans.empty?
-        @line.height = spans.map(&:leading).max
-        @line.ascent = spans.map(&:size).max
+        halves = spans.map { |span| (span.leading(@typeset) - span.size) / 2.0 }
+        above = spans.zip(halves).map { |span, half| span.size + half }.max
+        @line.ascent = above
+        @line.height = above + halves.max
         @lines << @line
         @line = new_line
         @space = nil

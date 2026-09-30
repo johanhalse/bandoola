@@ -131,11 +131,11 @@ module Bandoola
 
     PAGE_BREAK_EPSILON = 0.01
 
-    # The inherited font/weight and a text measurer, threaded through layout so
-    # Text can wrap. #inherit applies a div's font classes to its children.
-    Typeset = Struct.new(:font, :weight, :measure) do
+    # The inherited font/weight/leading and a text measurer, threaded through
+    # layout so Text can wrap. #inherit applies a div's classes to its children.
+    Typeset = Struct.new(:font, :weight, :measure, :leading) do
       def inherit(style)
-        Typeset.new(style.font || font, style.font_weight || weight, measure)
+        Typeset.new(style.font || font, style.font_weight || weight, measure, style.leading || leading)
       end
     end
     # Used when a tree is laid out without typesetting (no wrapping).

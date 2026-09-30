@@ -201,6 +201,26 @@ module Bandoola
       end
     end
 
+    # Line heights: each relative leading on a wrapped paragraph, a fixed one,
+    # and one inherited from a div.
+    class LeadingSample < Bandoola::View
+      PARAGRAPH = "The quick brown fox jumps over the lazy dog, again and again.".freeze
+
+      def view_template
+        div(class: "p-4") do
+          %w[none tight snug normal relaxed loose 6].each do |leading|
+            div(class: "w-1/2 mb-2 border-1") do
+              text(class: "text-sm leading-#{leading}") { "leading-#{leading}: #{PARAGRAPH}" }
+            end
+          end
+          div(class: "w-1/2 leading-loose border-1") do
+            span(class: "text-sm") { "Inherited from the div, " }
+            span(class: "text-sm font-bold") { "spans included, across several wrapped lines of text." }
+          end
+        end
+      end
+    end
+
     # The font-size scale, from text-xs up through the larger steps.
     class TextSizeSample < Bandoola::View
       def view_template
@@ -319,6 +339,7 @@ module Bandoola
       "weights.pdf" => WeightSample,
       "spans.pdf" => SpanSample,
       "links.pdf" => LinkSample,
+      "leading.pdf" => LeadingSample,
       "text-sizes.pdf" => TextSizeSample,
       "unicode.pdf" => UnicodeSample,
       "wrapping.pdf" => WrapSample,

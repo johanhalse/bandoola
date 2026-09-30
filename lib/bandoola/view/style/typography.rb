@@ -6,6 +6,7 @@ module Bandoola
       #   font-light/normal/medium/semibold/bold/...        -> font weight
       #   text-xs … text-9xl                                -> font size (pt)
       #   underline / no-underline                          -> text decoration
+      #   leading-none/tight/…/loose, leading-3 … leading-10 -> line height
       #
       # The family is recorded by name (the View resolves it to an actual font
       # at render time). The weight is a number; since we don't carry separate
@@ -36,7 +37,15 @@ module Bandoola
 
         ALIGNMENTS = %w[left center right].freeze
 
-        attr_reader :font, :font_weight, :text_size, :text_align, :underline
+        # Tailwind's relative line heights, as multiples of the font size.
+        # leading-<n> is instead a fixed height on the spacing scale.
+        LEADINGS = {
+          "none" => 1.0, "tight" => 1.25, "snug" => 1.375, "normal" => 1.5,
+          "relaxed" => 1.625, "loose" => 2.0
+        }.freeze
+
+        # +leading+ is [:ratio, multiple] or [:fixed, points], or nil.
+        attr_reader :font, :font_weight, :text_size, :text_align, :underline, :leading
 
         def init_typography
           @font = nil
@@ -44,6 +53,18 @@ module Bandoola
           @text_size = nil
           @text_align = nil
           @underline = false
+          @leading = nil
+        end
+
+        def apply_leading_token(token)
+          return unless token.start_with?("leading-")
+
+          key = token.delete_prefix("leading-")
+          if (ratio = LEADINGS[key])
+            @leading = [:ratio, ratio]
+          elsif key.match?(/\A\d+\z/) && (points = SCALE[key.to_i])
+            @leading = [:fixed, points]
+          end
         end
 
         def apply_decoration_token(token)

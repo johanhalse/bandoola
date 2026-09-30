@@ -116,8 +116,8 @@ module Bandoola
 
       top = 1123 - 96
       assert_equal small[1], big[1] # a shared baseline
-      assert_in_delta top - 36, big[1], 0.01 # set by the tallest span
-      assert_in_delta top - 42 - 24, below[1], 0.01 # the line took the big span's height
+      assert_in_delta top - 3 - 36, big[1], 0.01 # set by the tallest span (plus its half-leading)
+      assert_in_delta top - 42 - 2 - 24, below[1], 0.01 # the line took the big span's height
     end
 
     class InterruptedView < Bandoola::View
