@@ -298,14 +298,18 @@ module Bandoola
         wrapped.each_with_index do |line, index|
           baseline = content_top - font_size - (index * line_height)
           indent = align_indent(line, content_width, face)
-          # The font encodes the text (WinAnsi literal or Identity-H glyph ids).
-          buffer << "BT\n/#{name} #{font_size} Tf\n" \
-                    "#{coord(left + indent)} #{coord(baseline)} Td\n#{face.encode(line)} Tj\nET\n"
+          buffer << show(name, face, line, left + indent, baseline)
         end
         buffer << "Q\n" if setup
       end
 
       private
+
+      # A text object drawing +line+ at (left, baseline). The font encodes the
+      # text (WinAnsi literal or Identity-H glyph ids).
+      def show(name, face, line, left, baseline)
+        "BT\n/#{name} #{font_size} Tf\n#{coord(left)} #{coord(baseline)} Td\n#{face.encode(line)} Tj\nET\n"
+      end
 
       # Horizontal offset for a line under the text-align class: 0 for the
       # default left, the leftover width for right, half of it for center.

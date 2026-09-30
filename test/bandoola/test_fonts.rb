@@ -14,11 +14,17 @@ module Bandoola
     end
 
     def test_weight_classes_are_parsed_as_weights_not_families
+      assert_equal 100, Style.parse("font-thin").font_weight
+      assert_equal 200, Style.parse("font-extralight").font_weight
       assert_equal 300, Style.parse("font-light").font_weight
       assert_equal 400, Style.parse("font-normal").font_weight
       assert_equal 500, Style.parse("font-medium").font_weight
       assert_equal 600, Style.parse("font-semibold").font_weight
       assert_equal 700, Style.parse("font-bold").font_weight
+      assert_equal 800, Style.parse("font-extrabold").font_weight
+      assert_equal 900, Style.parse("font-black").font_weight
+      assert_nil Style.parse("font-thin").font
+      assert_nil Style.parse("font-black").font
       assert_nil Style.parse("font-bold").font # a weight is not a family
       assert_nil Style.parse("font-sans").font_weight
     end
@@ -106,6 +112,51 @@ module Bandoola
 
       assert_includes view.contents, "/Subtype /Type0"
       refute_includes view.contents, "2 Tr" # the bold face matches the weight exactly
+    end
+
+    class HeavyStandardView < Bandoola::View
+      def view_template
+        text(class: "font-black") { "black" }
+      end
+    end
+
+    def test_weights_above_bold_use_the_bold_face_plus_faux_bold
+      view = HeavyStandardView.new
+      view.render
+
+      assert_includes view.contents, "/BaseFont /Helvetica-Bold"
+      assert_match(/[\d.]+ w\n2 Tr/, view.contents) # the extra 200 beyond bold is synthesised
+    end
+
+    class LightStandardView < Bandoola::View
+      def view_template
+        text(class: "font-thin") { "thin" }
+        text(class: "font-light") { "light" }
+      end
+    end
+
+    def test_weights_below_normal_use_the_regular_face_without_faux_bold
+      view = LightStandardView.new
+      view.render
+
+      refute_includes view.contents, "Helvetica-Bold"
+      refute_includes view.contents, "2 Tr"
+    end
+
+    class ThinFaceView < Bandoola::View
+      register_font :pair, thin: ITALIC_TTF, regular: TTF
+
+      def view_template
+        text(class: "font-pair font-thin") { "thin" }
+      end
+    end
+
+    def test_registered_thin_face_is_used_for_font_thin
+      view = ThinFaceView.new
+      view.render
+
+      assert_includes view.contents, "/BaseFont /Roboto-Italic"
+      refute_includes view.contents, "2 Tr"
     end
 
     class BoldDivView < Bandoola::View

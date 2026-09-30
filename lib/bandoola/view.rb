@@ -2,6 +2,7 @@ require_relative "view/header"
 require_relative "view/file"
 require_relative "view/style"
 require_relative "view/element"
+require_relative "view/inline"
 require_relative "view/resources"
 
 module Bandoola
@@ -339,6 +340,19 @@ module Bandoola
     def text(**attributes)
       content = block_given? ? yield.to_s : ""
       @stack.last.children << Text.new(Style.parse(attributes[:class]), content)
+      nil
+    end
+
+    # The span element: an inline run of text. Consecutive spans flow together
+    # as one paragraph, wrapping across span boundaries, so each can carry its
+    # own font, weight, size and color:
+    #
+    #   div { span { "This is " } span(class: "font-bold") { "cool" } }
+    def span(**attributes)
+      content = block_given? ? yield.to_s : ""
+      siblings = @stack.last.children
+      siblings << InlineRun.new unless siblings.last.is_a?(InlineRun)
+      siblings.last.children << Span.new(Style.parse(attributes[:class]), content)
       nil
     end
 

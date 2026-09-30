@@ -157,16 +157,32 @@ module Bandoola
       end
     end
 
-    # The font-weight classes, rendered as synthetic (faux-bold) weights.
+    # The font-weight classes. The standard fonts have only regular and bold
+    # faces, so weights below normal render as normal and the rest are the
+    # nearest face plus faux bold.
     class WeightSample < Bandoola::View
       def view_template
         div(class: "p-4") do
-          %w[light normal medium semibold bold].each do |weight|
+          %w[thin extralight light normal medium semibold bold extrabold black].each do |weight|
             text(class: "font-#{weight}") { "font-#{weight}: The quick brown fox" }
           end
           div(class: "font-bold mt-2") do
             text { "bold inherited from the div" }
           end
+        end
+      end
+    end
+
+    # Inline spans mixing weights, sizes and colors within one wrapped paragraph.
+    class SpanSample < Bandoola::View
+      def view_template
+        div(class: "p-4 w-1/2 border-1") do
+          span { "This is " }
+          span(class: "font-bold") { "cool " }
+          span { "as heck, and it " }
+          span(class: "text-rose-500 font-semibold") { "wraps across spans " }
+          span(class: "text-4xl") { "big " }
+          span(class: "text-sm") { "and small alike." }
         end
       end
     end
@@ -287,6 +303,7 @@ module Bandoola
       "hello.pdf" => HelloSample,
       "fonts.pdf" => FontSample,
       "weights.pdf" => WeightSample,
+      "spans.pdf" => SpanSample,
       "text-sizes.pdf" => TextSizeSample,
       "unicode.pdf" => UnicodeSample,
       "wrapping.pdf" => WrapSample,

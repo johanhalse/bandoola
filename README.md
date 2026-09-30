@@ -32,6 +32,9 @@ space-separated string or an array of tokens) and, where it makes sense, a block
 - `div(class:) { … }` — a block-level box that lays out the elements inside it.
 - `text(class:) { "…" }` — a run of text; the block returns the string. It wraps
   to its box width, and embedded newlines start new lines.
+- `span(class:) { "…" }` — inline text. Consecutive spans flow together as one
+  wrapped paragraph, each with its own weight, size and color:
+  `div { span { "This is " }; span(class: "font-bold") { "cool" } }`.
 - `img(src:, class:)` — an image; `src` is a path to an SVG or JPEG.
 
 Elements flow like HTML blocks: each fills its container's width and stacks below
@@ -52,7 +55,7 @@ for the full scales. What Bandoola understands today:
 | Border color | `border-blue-600` (needs a border width to show) |
 | Text color | `text-rose-500`, `text-white` |
 | Font family | `font-sans`, `font-serif`, `font-mono`, `font-<registered>` |
-| Font weight | `font-light` … `font-black` |
+| Font weight | `font-thin`, `font-extralight`, `font-light`, `font-normal`, `font-medium`, `font-semibold`, `font-bold`, `font-extrabold`, `font-black` |
 | Text size | `text-xs` … `text-9xl` |
 
 Sizes and spacing are points (1px ≈ 1pt). Notes:
@@ -62,6 +65,11 @@ Sizes and spacing are points (1px ≈ 1pt). Notes:
   no shade (`bg-cyan`) uses 500.
 - A `div`'s `font-*` family and weight are inherited by the text inside it; text
   size is set per `text` element.
+- The standard fonts only have regular and bold faces: weights below normal
+  render as normal, and in-between or heavier weights use the nearest face plus a
+  synthetic (faux-bold) stroke. Register a file per weight (`thin:`, `black:`, …)
+  to get real faces.
+- Spans ignore padding, margin and alignment classes.
 
 ## Fonts
 
