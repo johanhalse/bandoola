@@ -35,6 +35,8 @@ space-separated string or an array of tokens) and, where it makes sense, a block
 - `span(class:) { "…" }` — inline text. Consecutive spans flow together as one
   wrapped paragraph, each with its own weight, size and color:
   `div { span { "This is " }; span(class: "font-bold") { "cool" } }`.
+- `a(href:, class:) { "…" }` — a clickable link to `href`. It flows inline like
+  `span` and is unstyled by default, so add e.g. `class: "underline text-blue-800"`.
 - `img(src:, class:)` — an image; `src` is a path to an SVG or JPEG.
 
 Elements flow like HTML blocks: each fills its container's width and stacks below
@@ -57,6 +59,7 @@ for the full scales. What Bandoola understands today:
 | Font family | `font-sans`, `font-serif`, `font-mono`, `font-<registered>` |
 | Font weight | `font-thin`, `font-extralight`, `font-light`, `font-normal`, `font-medium`, `font-semibold`, `font-bold`, `font-extrabold`, `font-black` |
 | Text size | `text-xs` … `text-9xl` |
+| Text decoration | `underline`, `no-underline` |
 
 Sizes and spacing are points (1px ≈ 1pt). Notes:
 

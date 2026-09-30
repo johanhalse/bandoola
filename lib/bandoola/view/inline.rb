@@ -25,9 +25,42 @@ module Bandoola
         name, native, face = resources.font(family_for(font), weight_for(weight))
         setup = text_state(weight_for(weight) - native)
 
+        width = face.width_of(string, size)
+
         buffer << "q\n#{setup}" if setup
         buffer << show(name, face, string, *origin)
         buffer << "Q\n" if setup
+        buffer << underline(*origin, width)
+        annotate(resources, origin, width)
+      end
+
+      private
+
+      # A hook for spans that attach something to the page where they're drawn.
+      def annotate(_resources, _origin, _width); end
+    end
+
+    # The a element: a span that is also a link. Each piece it draws gets a
+    # clickable area on its page pointing at +href+ (a URI).
+    class A < Span
+      # How far the clickable area reaches below the baseline and above it, as
+      # fractions of the font size — roughly the glyphs' descent and ascent.
+      DESCENT = 0.25
+      ASCENT = 0.9
+
+      attr_reader :href
+
+      def initialize(style, content, href)
+        super(style, content)
+        @href = href
+      end
+
+      private
+
+      def annotate(resources, origin, width)
+        left, baseline = origin
+        rect = [left, baseline - (size * DESCENT), left + width, baseline + (size * ASCENT)]
+        resources.add_link(rect, href)
       end
     end
 

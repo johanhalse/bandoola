@@ -171,14 +171,18 @@ module Bandoola
       body.layout(margin, body_top, content_width, body_height, @typeset)
       pages = paginate(body.children, body_height, body_top)
 
-      @page_buffers = pages.each_with_index.map do |children, index|
+      # Each page's buffer, plus the link areas painted onto it.
+      @page_buffers = []
+      @page_links = []
+      pages.each_with_index do |children, index|
         @page_number = index + 1
         @page_count = pages.size
         buffer = String.new(encoding: Encoding::ASCII_8BIT)
         paint_header(buffer)
         paint_footer(buffer)
         children.each { |child| child.paint(buffer, @resources) }
-        buffer
+        @page_buffers << buffer
+        @page_links << @resources.take_links
       end
 
       @contents = serialize
@@ -350,16 +354,29 @@ module Bandoola
     #   div { span { "This is " } span(class: "font-bold") { "cool" } }
     def span(**attributes)
       content = block_given? ? yield.to_s : ""
-      siblings = @stack.last.children
-      siblings << InlineRun.new unless siblings.last.is_a?(InlineRun)
-      siblings.last.children << Span.new(Style.parse(attributes[:class]), content)
-      nil
+      inline(Span.new(Style.parse(attributes[:class]), content))
+    end
+
+    # The a element: inline text like span that links to +href+ (a URI) when
+    # clicked. It isn't styled by default; add e.g. "underline text-blue-800".
+    def a(href:, **attributes)
+      content = block_given? ? yield.to_s : ""
+      inline(A.new(Style.parse(attributes[:class]), content, href.to_s))
     end
 
     # The image element. +src+ is a path to an SVG or JPEG. Sizing follows the
     # width/height classes (see Style); with none it uses the image's own size.
     def img(src:, **attributes)
       @stack.last.children << Img.new(Style.parse(attributes[:class]), image_for(src))
+      nil
+    end
+
+    # Add an inline element to the current parent's trailing run of inline
+    # text, starting a new run if the previous sibling isn't one.
+    def inline(element)
+      siblings = @stack.last.children
+      siblings << InlineRun.new unless siblings.last.is_a?(InlineRun)
+      siblings.last.children << element
       nil
     end
 

@@ -89,6 +89,7 @@ module Bandoola
         apply_color_token(token)
         apply_font_token(token)
         apply_text_token(token)
+        apply_decoration_token(token)
       end
 
       def init_sizing

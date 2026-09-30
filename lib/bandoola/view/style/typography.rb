@@ -5,6 +5,7 @@ module Bandoola
       #   font-sans / font-serif / font-mono / font-<name>  -> font family
       #   font-light/normal/medium/semibold/bold/...        -> font weight
       #   text-xs … text-9xl                                -> font size (pt)
+      #   underline / no-underline                          -> text decoration
       #
       # The family is recorded by name (the View resolves it to an actual font
       # at render time). The weight is a number; since we don't carry separate
@@ -35,13 +36,21 @@ module Bandoola
 
         ALIGNMENTS = %w[left center right].freeze
 
-        attr_reader :font, :font_weight, :text_size, :text_align
+        attr_reader :font, :font_weight, :text_size, :text_align, :underline
 
         def init_typography
           @font = nil
           @font_weight = nil
           @text_size = nil
           @text_align = nil
+          @underline = false
+        end
+
+        def apply_decoration_token(token)
+          case token
+          when "underline" then @underline = true
+          when "no-underline" then @underline = false
+          end
         end
 
         def apply_font_token(token)

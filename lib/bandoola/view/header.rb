@@ -38,8 +38,8 @@ module Bandoola
       end
 
       # The document's objects, in order: catalog (1), pages (2), the N Page
-      # objects, the N content streams, then a block per used font and one
-      # XObject per used image. Object numbers are 1-based array positions.
+      # objects, the N content streams, then a block per used font, one
+      # XObject per used image and one annotation per link. Object numbers are 1-based array positions.
       def build_objects
         pages = @page_buffers.size
         first_page = 3
@@ -60,7 +60,14 @@ module Bandoola
           number += 1
         end
 
-        page_objects = Array.new(pages) { |i| page_object(first_content + i) }
+        annot_refs = @page_links.map do |links|
+          links.map do |rect, uri|
+            extras << link_annotation(rect, uri)
+            (number += 1) - 1
+          end
+        end
+
+        page_objects = Array.new(pages) { |i| page_object(first_content + i, annot_refs[i]) }
         content_objects = @page_buffers.map { |buffer| content_object(buffer) }
 
         [catalog, pages_object(first_page, pages, font_refs, image_refs), *page_objects, *content_objects, *extras]
@@ -79,8 +86,18 @@ module Bandoola
           "/MediaBox [0 0 #{width} #{height}] /Resources << #{resources} >> >>"
       end
 
-      def page_object(content_number)
-        "<< /Type /Page /Parent 2 0 R /Contents #{content_number} 0 R >>"
+      # A page lists its link annotations (by object number) in /Annots.
+      def page_object(content_number, annot_numbers)
+        annots = annot_numbers.empty? ? "" : " /Annots [#{annot_numbers.map { |n| "#{n} 0 R" }.join(" ")}]"
+        "<< /Type /Page /Parent 2 0 R /Contents #{content_number} 0 R#{annots} >>"
+      end
+
+      # A clickable area ([left, bottom, right, top]) that opens +uri+. No
+      # border, so it's invisible; the text's own styling marks it as a link.
+      def link_annotation(rect, uri)
+        corners = rect.map { |value| format("%.2f", value).sub(/\.?0+\z/, "") }.join(" ")
+        escaped = uri.gsub(/[\\()]/) { |char| "\\#{char}" }
+        "<< /Type /Annot /Subtype /Link /Rect [#{corners}] /Border [0 0 0] /A << /S /URI /URI (#{escaped}) >> >>"
       end
 
       def content_object(buffer)

@@ -13,6 +13,7 @@ module Bandoola
         @font_resolver = font_resolver
         @fonts = {}  # face key => [resource_name, font]
         @images = {} # image => [resource_name, image]
+        @links = []  # [rect, uri] on the page being painted
       end
 
       # The used fonts/images as [resource_name, …] pairs, in first-use order.
@@ -31,6 +32,19 @@ module Bandoola
         key, font, native = @font_resolver.call(family, weight)
         entry = (@fonts[key] ||= ["F#{@fonts.size + 1}", font])
         [entry[0], native, font]
+      end
+
+      # Record a link area ([left, bottom, right, top]) on the current page.
+      def add_link(rect, uri)
+        @links << [rect, uri]
+      end
+
+      # The links recorded since the last call, i.e. those of the page just
+      # painted, leaving the list empty for the next page.
+      def take_links
+        links = @links
+        @links = []
+        links
       end
 
       # Resource name for an image, deduped so the same image painted more than

@@ -187,6 +187,20 @@ module Bandoola
       end
     end
 
+    # Clickable links: a standalone one and one inline in a sentence.
+    class LinkSample < Bandoola::View
+      def view_template
+        div(class: "p-4") do
+          a(class: "underline text-blue-800", href: "https://www.example.com") { "Foo" }
+          div(class: "mt-4 w-1/2") do
+            span { "Read more on " }
+            a(class: "underline text-blue-800", href: "https://www.example.com/docs") { "the documentation site" }
+            span { ", or don't." }
+          end
+        end
+      end
+    end
+
     # The font-size scale, from text-xs up through the larger steps.
     class TextSizeSample < Bandoola::View
       def view_template
@@ -304,6 +318,7 @@ module Bandoola
       "fonts.pdf" => FontSample,
       "weights.pdf" => WeightSample,
       "spans.pdf" => SpanSample,
+      "links.pdf" => LinkSample,
       "text-sizes.pdf" => TextSizeSample,
       "unicode.pdf" => UnicodeSample,
       "wrapping.pdf" => WrapSample,

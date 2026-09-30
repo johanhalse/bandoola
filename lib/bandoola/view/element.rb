@@ -270,6 +270,11 @@ module Bandoola
       # the font size. Tuned so font-bold (700) reads clearly bold.
       BOLD_STEP = 0.008
 
+      # The underline's gap below the baseline and its thickness, as fractions
+      # of the font size.
+      UNDERLINE_OFFSET = 0.1
+      UNDERLINE_THICKNESS = 0.06
+
       attr_reader :content
 
       def initialize(style, content)
@@ -299,6 +304,7 @@ module Bandoola
           baseline = content_top - font_size - (index * line_height)
           indent = align_indent(line, content_width, face)
           buffer << show(name, face, line, left + indent, baseline)
+          buffer << underline(left + indent, baseline, face.width_of(line, font_size))
         end
         buffer << "Q\n" if setup
       end
@@ -309,6 +315,17 @@ module Bandoola
       # text (WinAnsi literal or Identity-H glyph ids).
       def show(name, face, line, left, baseline)
         "BT\n/#{name} #{font_size} Tf\n#{coord(left)} #{coord(baseline)} Td\n#{face.encode(line)} Tj\nET\n"
+      end
+
+      # With the underline class, a thin filled rule under a run +width+ wide,
+      # in the text color; otherwise nothing.
+      def underline(left, baseline, width)
+        return "" unless style.underline
+
+        thickness = font_size * UNDERLINE_THICKNESS
+        bottom = baseline - (font_size * UNDERLINE_OFFSET) - thickness
+        "q\n#{color_op(style.text_color || [0.0, 0.0, 0.0])}" \
+          "#{coord(left)} #{coord(bottom)} #{coord(width)} #{coord(thickness)} re\nf\nQ\n"
       end
 
       # Horizontal offset for a line under the text-align class: 0 for the
